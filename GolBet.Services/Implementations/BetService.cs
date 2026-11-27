@@ -7,12 +7,14 @@ using GolBet.Repositories.Interfaces;
 using GolBet.Services.DTOs;
 using GolBet.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 
 namespace GolBet.Services.Implementations;
 
 public class BetService : IBetService
 {
 
+    private readonly ILogger<BetService> _logger;
     private readonly IBetRepository _betRepository;
 
     private readonly IMatchRepository _matchRepository;
@@ -25,13 +27,15 @@ public class BetService : IBetService
         IBetRepository betRepository,
         IMatchRepository matchRepository,
         UserManager<AppUser> userManager,
-        IMapper mapper)
+        IMapper mapper,
+        ILogger<BetService> logger)
     {
 
         _betRepository = betRepository;
         _matchRepository = matchRepository;
         _userManager = userManager;
         _mapper = mapper;
+        _logger = logger;
     }
 
 
@@ -89,6 +93,10 @@ public class BetService : IBetService
         };
         await _betRepository.AddAsync(bet);   // SaveChangesAsync happens here 
 
+        _logger.LogInformation(
+         "Bet placed: user {UserId} bet {Amount} on {Pick} " +
+         "for match {MatchId} at odds {Odds}",
+         userId, dto.Amount, dto.Pick, dto.MatchId, oddsAtPlacement);
     }
 
     public async Task<IEnumerable<BetDto>> GetMyBetsAsync(string userId)

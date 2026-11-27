@@ -6,6 +6,7 @@ using GolBet.Repositories.Interfaces;
 using GolBet.Services.DTOs;
 using GolBet.Services.Helpers;
 using GolBet.Services.Interfaces;
+using Microsoft.Extensions.Logging;
 
 namespace GolBet.Services.Implementations;
 
@@ -15,12 +16,18 @@ public class MatchService : IMatchService
     private readonly IMatchRepository _matchRepository;
     private readonly IBetRepository _betRepository;
     private readonly IMapper _mapper;
+    private readonly ILogger<MatchService> _logger;
 
-    public MatchService(IMatchRepository matchRepository, IMapper mapper, IBetRepository betRepository)
+    public MatchService(
+        IMatchRepository matchRepository,
+        IMapper mapper,
+        IBetRepository betRepository,
+        ILogger<MatchService> logger)
     {
         _matchRepository = matchRepository;
         _mapper = mapper;
         _betRepository = betRepository;
+        _logger = logger;
     }
 
     public async Task<IEnumerable<MatchDto>> GetBoardAsync(MatchStatus? status = null, string? search = null)
@@ -206,6 +213,11 @@ public class MatchService : IMatchService
         await _matchRepository.UpdateAsync(match);
 
 
+        _logger.LogInformation(
+            "Match {MatchId} closed {HomeGoals}-{AwayGoals}: " +
+            "{ResolvedBets} bets resolved, {WonBets} won, {TotalPaid} paid",
+            match.Id, dto.HomeGoals, dto.AwayGoals,
+            summary.ResolvedBets, summary.WonBets, summary.TotalPaid);
 
         return summary;
 
